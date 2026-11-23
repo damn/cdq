@@ -5,7 +5,13 @@
                  [org.lwjgl.lwjgl/lwjgl-platform "2.9.3" :classifier "natives-osx"]
                  ;; inlined from com.nothingtofind/slick2d (customized-0.1.0-SNAPSHOT) -> slick/src
                  [org.jcraft/jorbis "0.0.17"]
-                 [org.clojars.aseipp/ibxm "0.0.1"]]
+                 [org.clojars.aseipp/ibxm "0.0.1"]
+                 
+                 ;dev-loop:
+                 [org.clj-commons/pretty "3.2.0"]
+                 [org.clojure/tools.namespace "1.3.0"]
+                 [nrepl "0.9.0"]
+                 ]
   ;; grid2d inlined at src/data/grid2d.clj
   ;; slick2d inlined at slick/src
   :java-source-paths ["src" "slick/src"]

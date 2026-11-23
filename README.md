@@ -2,7 +2,7 @@
 Action Video Game written in Clojure
 
 ```
-lein run
+lein run -m dev-loop cdq.core/game!
 lein run -m mapgen.test
 lein run -m game.tools.tiletransition-combinations-renderer
 lein run -m game.tools.neighbourvalues.greenwalls
