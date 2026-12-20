@@ -11,7 +11,6 @@
            (org.newdawn.slick AppGameContainer
                               BasicGame
                               Font
-                              GameContainer
                               Graphics
                               Image
                               Input
@@ -31,6 +30,7 @@
             [clojure.string :as str]
             [clojure.walk :refer [postwalk]]
             [com.github.damn.color :as color :refer [->Color color?]]
+            [com.github.damn.game-container :as gc]
             [com.github.damn.vector2f :as v :refer [->Vector2f]]
             [utils.prxml :refer [xml-str]]))
 
@@ -1033,7 +1033,7 @@
 (defn reset-font [g] (.setFont ^Graphics g (get-defaultfont)))
 
 (defn- get-font []
-  (.getFont ^Graphics (.getGraphics ^GameContainer app-game-container)))
+  (.getFont ^Graphics (gc/graphics app-game-container)))
 
 (defn get-line-height
   ([font] (.getLineHeight ^Font font))
@@ -4706,7 +4706,7 @@ assert lastindexOf slash is the same for names in a folder?
     (render-guicomponent g ingamestate-display)))
 
 (def ingame-gui-background-color lightGray)
-(def ingame-gui-foreground-color (.brighter ingame-gui-background-color 0.5))
+(def ingame-gui-foreground-color (color/brighter ingame-gui-background-color 0.5))
 
 (def frame-screenborder-distance 5)
 
@@ -4746,7 +4746,7 @@ over a skill at the bottom left selection lists.
 
 (def buttonscale [16 16])
 
-(defn- ingame-gui-hotkey-str [hotkey s]
+(defn- ingame-gui-hotkey-str [hotkey ^String s]
   (let [hkname (name hotkey)
         markedhkname (str "[" hkname "]")]
     (if (.contains s hkname)
@@ -4782,7 +4782,7 @@ over a skill at the bottom left selection lists.
   (valAt [this k]
     (if (keyword? k)
       (k m)
-      (.valAt grid2d k))))
+      (clojure.lang.ILookup/.valAt grid2d k))))
 
 (def item-grids {})
 
@@ -5469,20 +5469,20 @@ so the entity can get in melee range.")
 
 (status-check-box
   (status-get-text [this] "Sound")
-  (status-get-state [this] (.isSoundOn app-game-container))
-  (status-set-state [this is-selected] (.setSoundOn app-game-container is-selected)))
+  (status-get-state [this] (gc/sound-on? app-game-container))
+  (status-set-state [this is-selected] (gc/set-sound-on app-game-container is-selected)))
 
 (status-check-box
   (status-get-text [this] "Fullscreen")
-  (status-get-state [this] (.isFullscreen app-game-container))
+  (status-get-state [this] (gc/fullscreen? app-game-container))
   (status-set-state [this is-selected]
     (when (fullscreen-supported?)
-      (.setFullscreen app-game-container is-selected))))
+      (gc/set-fullscreen app-game-container is-selected))))
 
 (status-check-box
   (status-get-text [this] "Show FPS")
-  (status-get-state [this] (.isShowingFPS app-game-container))
-  (status-set-state [this is-selected] (.setShowFPS app-game-container is-selected)))
+  (status-get-state [this] (gc/showing-fps? app-game-container))
+  (status-set-state [this is-selected] (gc/set-show-fps app-game-container is-selected)))
 
 (status-check-box
   (status-get-text [this] "Lightning effects")
@@ -6493,7 +6493,7 @@ so the entity can get in melee range.")
           :or {cooldown 0}
           :as m}
          props] (split-key-val-and-maps more)]
-    (assert (set/subset? #{:menu-posi :mousebutton :icon :info} (.keySet m)))
+    (assert (set/subset? #{:menu-posi :mousebutton :icon :info} (set (keys m))))
     (skillmanager-skill
       :stype skill-type
       :cooldown cooldown
@@ -7800,7 +7800,7 @@ so the entity can get in melee range.")
   (rendering :tooltips [g c]
     (render-item-tooltip g)))
 
-(def ^:private item-cells-bg-color (.darker ingame-gui-background-color 0.5))
+(def ^:private item-cells-bg-color (color/darker ingame-gui-background-color 0.5))
 (def ^:private item-cells-fg-color ingame-gui-foreground-color)
 
 (def ^:private droppable-color (rgbcolor :g 0.6 :a 0.8))
