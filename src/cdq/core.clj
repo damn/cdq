@@ -1,19 +1,4 @@
-(ns cdq.core
-  (:gen-class)
-  (:import (org.newdawn.slick Font
-                              Graphics
-                              Image
-                              Input
-                              ScalableGame
-                              Sound
-                              SpriteSheet
-                              SpriteSheetFont
-                              Music)
-           (org.newdawn.slick.gui TextField)
-           (org.newdawn.slick.loading LoadingList)
-           (org.newdawn.slick.geom Circle Rectangle Shape Transform)
-           (org.newdawn.slick.state StateBasedGame)
-           (org.newdawn.slick.tiled TiledMap TileSet)))
+(ns cdq.core)
 
 (defn indexed ; from clojure.contrib.seq-utils (discontinued in 1.3)
   "Returns a lazy sequence of [index, item] pairs, where items come
@@ -170,6 +155,8 @@
   (assert (and (integer? localid) (>= localid 0)) (str "localid: " localid))
   [(mod localid sheetw)
    (int (/ localid sheetw))])
+
+(import '(org.newdawn.slick.tiled TiledMap TileSet))
 
 (defn get-spriteidx [[x y] ^TiledMap tiled-map layer-idx]
   (let [gid (.getTileId tiled-map x y layer-idx)]
@@ -955,7 +942,7 @@
   (defn get-screen-width [] width)
   (defn get-screen-height [] height)
   (let [scale (if (= 1 scale) nil scale)
-        container (org.newdawn.slick.AppGameContainer. (if scale (ScalableGame. game width height true) game) ; true = maintain aspect ratio
+        container (org.newdawn.slick.AppGameContainer. (if scale (org.newdawn.slick.ScalableGame. game width height true) game) ; true = maintain aspect ratio
                                      (if scale (* scale width) width)
                                      (if scale (* scale height) height)
                                      (boolean full-screen))]
@@ -999,6 +986,8 @@
 ; not (some #{displayMode} availables)
 ; because #<DisplayMode 1152 x 864 x 0 @0Hz> is not in AvailableDisplayModes for fullscreen... (different Hz)
 
+(import '(org.newdawn.slick Sound))
+
 (defn create-sound [spath]
   (Sound. ^String (str "sounds/" spath)))
 
@@ -1014,9 +1003,13 @@
 ; anuvverbubbla font has (range 32 91) & at draw-string make (.toUpperCase (str s))
 ; (def ^:private anuvverbubbla (SpriteSheetFont. (SpriteSheet. "anuvverbubbla_8x8.png" 8 8) \space))
 
+(import '(org.newdawn.slick SpriteSheet))
+
 (deflazygetter get-defaultfont
-  (SpriteSheetFont. (SpriteSheet. "simple_6x8.png" 6 8) \space))
+  (org.newdawn.slick.SpriteSheetFont. (SpriteSheet. "simple_6x8.png" 6 8) \space))
 ; using lazygetter instead of preload because other preload depends on this (make-frame => get text size)
+
+(import '(org.newdawn.slick Graphics))
 
 (defn reset-font [g] (.setFont ^Graphics g (get-defaultfont)))
 
@@ -1024,6 +1017,8 @@
 
 (defn- get-font []
   (.getFont ^Graphics (gc/graphics app-game-container)))
+
+(import '(org.newdawn.slick Font))
 
 (defn get-line-height
   ([font] (.getLineHeight ^Font font))
@@ -1078,6 +1073,8 @@
 ; Call update-mousebutton-state each frame.
 
 (def ^:private slick-input)
+
+(import '(org.newdawn.slick Input))
 
 (defn clear-key-pressed-record   [] (.clearKeyPressedRecord   ^Input slick-input))
 (defn clear-mouse-pressed-record [] (.clearMousePressedRecord ^Input slick-input))
@@ -1203,7 +1200,7 @@
 
 (def transparent-black (rgbcolor :a 0.8))
 
-;; images
+(import '(org.newdawn.slick Image))
 
 (defn get-dimensions [^Image image]
   [(.getWidth image)
@@ -1620,17 +1617,23 @@ and the amount of overall 'noise' is gradually reduced: ")
      (v/y v)]
     v))
 
+(import '(org.newdawn.slick.geom Rectangle))
+
 (defn rectangle
   ([[x y w h]]
    (rectangle x y w h))
   ([x y w h]
    (Rectangle. x y w h)))
 
+(import '(org.newdawn.slick.geom Circle))
+
 (defn circle [[x y] radius]
   (Circle. x y radius))
 
 (defn set-radius [circle pixels]
   (.setRadius ^Circle circle pixels))
+
+(import '(org.newdawn.slick.geom Transform))
 
 (defn rotate-shape [shape angle x y]
   (.transform
@@ -1674,6 +1677,8 @@ and the amount of overall 'noise' is gradually reduced: ")
 (defn vector-from-angle [angle]
   {:post [(normalised? %)]}
   (.add (->Vector2f 0 -1) (double angle)))
+
+(import '(org.newdawn.slick.geom Shape))
 
 (defn collides? [^Shape a ^Shape b]
   (or (.intersects a b) (.contains a b) (.contains b a)))
@@ -8999,6 +9004,8 @@ PSI-Explosion
 (def ^:private menu-second-column-x (+ menu-buttons-x 100))
 (def ^:private menu-buttons-y 20)
 
+(import '(org.newdawn.slick.gui TextField))
+
 (defn- init-textfield []
   (def ^:private textfield (TextField. app-game-container (get-defaultfont) menu-second-column-x menu-buttons-y (* (+ 15 3) 6) 10))
   (def ^:private textfield-visible (atom false))
@@ -9054,6 +9061,10 @@ PSI-Explosion
   (set-visiblity-state :none))
 
 (def ^:private music nil)
+
+(import '(org.newdawn.slick.loading LoadingList))
+
+(import '(org.newdawn.slick Music)))
 
 (def mainmenu-gamestate
   (let [id (get-unique-number)]
@@ -9756,7 +9767,7 @@ PSI-Explosion
                 minimap-gamestate]
         start-the-game (fn [fullscreen]
                          (.bindRoot #'state-based-game 
-                                    (proxy [StateBasedGame] [title]
+                                    (proxy [org.newdawn.slick.state.StateBasedGame] [title]
                                       (initStatesList [_]
                                         (dorun (map #(.addState this %) states)))))
                          (create-and-start-app-game-container
