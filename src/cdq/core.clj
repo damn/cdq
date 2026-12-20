@@ -13,7 +13,7 @@
            (org.newdawn.slick.loading LoadingList)
            (org.newdawn.slick.geom Circle Rectangle Shape Transform)
            (org.newdawn.slick.state StateBasedGame)
-           (org.newdawn.slick.tiled LightManager TiledMap TileSet)))
+           (org.newdawn.slick.tiled TiledMap TileSet)))
 
 (defn indexed ; from clojure.contrib.seq-utils (discontinued in 1.3)
   "Returns a lazy sequence of [index, item] pairs, where items come
@@ -2472,13 +2472,16 @@ Rendering the map, minimap, map-entities depends on the camera position"
     (first (filter #(ctype @%)))
     add-to-removelist))
 
-;; tiledmaps
+(defn light-manager [f]
+  (reify org.newdawn.slick.tiled.LightManager
+    (setBrightness [_this image x y]
+      (f image x y))))
 
 (defn construct-tiledmap
   ([file]
    (TiledMap. ^String file))
   ([file lightmanager]
-   (TiledMap. ^String file ^LightManager lightmanager)))
+   (TiledMap. ^String file (light-manager lightmanager))))
 
 (defn get-layer-index [tiled-map layername]
   (let [idx (.getLayerIndex ^TiledMap tiled-map layername)]
@@ -3171,9 +3174,8 @@ assert lastindexOf slash is the same for names in a folder?
       (dorun (map #(lightning-apply-lightsource-cached image position %) @lightning-sources)))
     (lightning-reset-brightness image)))
 
-(def lightmanager (reify LightManager
-                         (setBrightness [this image x y]
-                           (set-cached-brightness image [x y]))))
+(def lightmanager (fn [image x y]
+                    (set-cached-brightness image [x y])))
 
 (defn light-component [& {:keys [intensity radius falloff color]
                           :or {color white}}]
