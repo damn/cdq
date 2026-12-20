@@ -9064,7 +9064,7 @@ PSI-Explosion
 
 (import '(org.newdawn.slick.loading LoadingList))
 
-(import '(org.newdawn.slick Music)))
+(import '(org.newdawn.slick Music))
 
 (def mainmenu-gamestate
   (let [id (get-unique-number)]
