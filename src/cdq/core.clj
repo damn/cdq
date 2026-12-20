@@ -8872,6 +8872,14 @@ PSI-Explosion
    :button (JRadioButton. (str width "*" height (when fs " fullscreen")))
    :fullscreen fs})
 
+(defn set-enabled! 
+  [component boolean]
+  (java.awt.Component/.setEnabled component boolean))
+
+(defn add!
+  [component comp]
+  (java.awt.Container/.add component ^java.awt.Component comp))
+
 (defn- make-startbutton [start-the-game buttons frame]
   (let [startbutton (JButton. "Start")]
     (doto startbutton
@@ -8879,16 +8887,16 @@ PSI-Explosion
       (.addActionListener
         (reify ActionListener
           (actionPerformed [this e]
-            (when-let [{:keys [scale fullscreen]} (first (filter #(.isSelected (:button %)) buttons))]
+            (when-let [{:keys [scale fullscreen]} (first (filter #(JButton/.isSelected (:button %)) buttons))]
               (intern 'cdq.core 'screen-scale scale)
-              (.setEnabled startbutton false)
-              (.dispose frame)
+              (set-enabled! startbutton false)
+              (JFrame/.dispose frame)
               (start-the-game fullscreen))))))))
 
 (defn- disable-too-big-resolutions [buttons]
   (dorun
       (map #(when-not (fits-in-desktop? (:width %) (:height %))
-              (.setEnabled (:button %) false))
+              (set-enabled! (:button %) false))
            buttons)))
 
 (defn- resolution-setup-frame [start-the-game]
@@ -8903,15 +8911,15 @@ PSI-Explosion
         startbutton (make-startbutton start-the-game buttons frame)]
     (disable-too-big-resolutions buttons)
     (let [recommended (:button (first (filter #(= (:scale %) 3) buttons)))]
-      (.setSelected (if (.isEnabled recommended)
+      (JButton/.setSelected (if (JButton/.isEnabled recommended)
                       recommended
-                      (:button (first (filter #(.isEnabled (:button %)) (reverse buttons)))))
+                      (:button (first (filter #(JButton/.isEnabled (:button %)) (reverse buttons)))))
         true))
-    (dorun (map #(.add buttongroup (:button %)) buttons))
-    (dorun (map #(.add panel (:button %)) buttons))
-    (.add panel startbutton)
-    (.add frame panel)
-    (.pack frame)))
+    (dorun (map #(ButtonGroup/.add buttongroup (:button %)) buttons))
+    (dorun (map #(add! panel (:button %)) buttons))
+    (add! panel startbutton)
+    (add! frame panel)
+    (JFrame/.pack frame)))
 
 ;;; loading (was game.state.loading)
 
