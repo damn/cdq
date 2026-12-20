@@ -1,19 +1,19 @@
 (ns game.test.helper
-  (:require game.start
+  #_(:require game.start
             [cdq.core :refer [do-in-game-loop]]
             [clojure.test :refer (deftest)]))
 
-(defn start-game-once-fixture [f]
+#_(defn start-game-once-fixture [f]
   (game.start/start :config "config/test.clj")
   (f))
 
-(defn do-in-game-loop-await [f]
+#_(defn do-in-game-loop-await [f]
   (let [latch (java.util.concurrent.CountDownLatch. 1)]
     (do-in-game-loop (f)
                      (.countDown latch))
     (.await latch)))
 
-(defmacro deftest-ingame [nm & exprs]
+#_(defmacro deftest-ingame [nm & exprs]
   `(deftest ~nm
      (do-in-game-loop-await
        (bound-fn [] ~@exprs))))
