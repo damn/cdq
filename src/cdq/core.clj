@@ -23,7 +23,7 @@
                               Music)
            (org.newdawn.slick.gui TextField)
            (org.newdawn.slick.loading LoadingList)
-           (org.newdawn.slick.geom Circle Rectangle Shape Transform Vector2f)
+           (org.newdawn.slick.geom Circle Rectangle Shape Transform)
            (org.newdawn.slick.state BasicGameState StateBasedGame)
            (org.newdawn.slick.tiled LightManager TiledMap TileSet)
            (org.newdawn.slick.util.pathfinding AStarPathFinder Mover Path TileBasedMap)
@@ -31,6 +31,7 @@
   (:require [clojure.set :as set]
             [clojure.string :as str]
             [clojure.walk :refer [postwalk]]
+            [com.github.damn.vector2f :as v :refer [->Vector2f]]
             [utils.prxml :refer [xml-str]]))
 
 (defn indexed ; from clojure.contrib.seq-utils (discontinued in 1.3)
@@ -1628,14 +1629,14 @@ and the amount of overall 'noise' is gradually reduced: ")
      :path-posis path-posis
      :stuff-posis stuff-posis}))
 
-;; geometry
+(defn vector2f? [x]
+  (instance? org.newdawn.slick.geom.Vector2f x))
 
 (defn vec-posi
-  "Takes Vector2f or [x y] and returns [x y]."
   [v]
-  (if (instance? Vector2f v)
-    [(.x ^Vector2f v)
-     (.y ^Vector2f v)]
+  (if (vector2f? v)
+    [(v/x v)
+     (v/y v)]
     v))
 
 (defn rectangle
@@ -1657,46 +1658,41 @@ and the amount of overall 'noise' is gradually reduced: ")
 
 (defn vector2f
   ([x y]
-   (Vector2f. x y))
+   (->Vector2f x y))
   ([p]
-   (if (instance? Vector2f p)
+   (if (vector2f? p)
      p
      (let [[x y] p]
-       (Vector2f. x y)))))
-
-(defn scale-vector     [v n]   (.scale    ^Vector2f v n))
-(defn normalise [v]     (.normalise ^Vector2f v))
-(defn vector-add       [v1 v2] (.add ^Vector2f v1 ^Vector2f v2))
-(defn vector-length    [v]     (.length ^Vector2f v))
+       (->Vector2f x y)))))
 
 (defn normalised? [v]
-  (approx-numbers 1 (.length ^Vector2f v) 0.001))
+  (approx-numbers 1 (v/length v) 0.001))
 
 (defn get-distance [p1 p2]
-  (.distance ^Vector2f (vector2f p1) (vector2f p2)))
+  (v/distance (vector2f p1) (vector2f p2)))
 
-(defn get-normal-vectors [^Vector2f v]
+(defn get-normal-vectors [v]
   (let [x (.x v),y (.y v)]
-    [(Vector2f. (- y) x)
-     (Vector2f. y (- x))]))
+    [(->Vector2f (- y) x)
+     (->Vector2f y (- x))]))
 
 (defn direction-vector [source target]
-  {:post [(or (normalised? %) (zero? (.length ^Vector2f %)))]}
+  {:post [(or (normalised? %) (zero? (v/length %)))]}
   (let [[sx sy] source
         [tx ty] target]
-    (.normalise (Vector2f. (- tx sx) (- ty sy)))))
+    (v/normalise (->Vector2f (- tx sx) (- ty sy)))))
 
 (defn get-angle-from-vector
   "converts theta of slick Vector2f to angle from top (top is 0 degree, moving right is 90 degree etc.)"
   [v]
-  (let [angle (+ 90 (.getTheta ^Vector2f (vector2f v)))]
+  (let [angle (+ 90 (v/theta (vector2f v)))]
     (if (> angle 360)
       (- angle 360)
       angle)))
 
 (defn vector-from-angle [angle]
   {:post [(normalised? %)]}
-  (.add (Vector2f. 0 -1) (double angle)))
+  (.add (->Vector2f 0 -1) (double angle)))
 
 (defn collides? [^Shape a ^Shape b]
   (or (.intersects a b) (.contains a b) (.contains b a)))
@@ -1815,10 +1811,10 @@ and the amount of overall 'noise' is gradually reduced: ")
   "Treat Position a the middle of the coordinate sytem and the angle is from the top
   so if target is right of origin -> 90� below origin -> 180�"
   [{originx 0 :as origin} {targetx 0 :as target}]
-  (let [v (Vector2f. 0 -1)
+  (let [v (->Vector2f 0 -1)
         originv (vector2f origin)
         targetv (vector2f target)
-        differencev (.normalise (.sub ^Vector2f targetv ^Vector2f originv))
+        differencev (v/normalise (v/sub targetv originv))
         angle (int (Math/toDegrees (Math/acos (.dot v differencev))))]
      ; 0-180� ok -> target rechts von origin ansonsten adjust
     (if (< targetx originx)
@@ -2815,12 +2811,12 @@ assert lastindexOf slash is the same for names in a folder?
   (let [path-w (+ path-w 0.02) ;etwas grosser damit z.b. projektil nicht an ecken anstosst
         v (direction-vector [start-x start-y] [target-y target-y])
         [normal1 normal2] (get-normal-vectors v)
-        normal1 (scale-vector normal1 (/ path-w 2))
-        normal2 (scale-vector normal2 (/ path-w 2))
-        start1  (vector-add (vector2f start-x  start-y)  normal1)
-        start2  (vector-add (vector2f start-x  start-y)  normal2)
-        target1 (vector-add (vector2f target-x target-y) normal1)
-        target2 (vector-add (vector2f target-x target-y) normal2)]
+        normal1 (v/scale normal1 (/ path-w 2))
+        normal2 (v/scale normal2 (/ path-w 2))
+        start1  (v/add (vector2f start-x  start-y)  normal1)
+        start2  (v/add (vector2f start-x  start-y)  normal2)
+        target1 (v/add (vector2f target-x target-y) normal1)
+        target2 (v/add (vector2f target-x target-y) normal2)]
     [start1,target1,start2,target2]))
 
 (defn is-path-blocked?
@@ -4638,9 +4634,9 @@ assert lastindexOf slash is the same for names in a folder?
 (defn- movement-calc-threshold
   "Until entity is in the tile next to target and does not need to slide anymore"
   [half-size] ; assert entity half-w = half-h
-  (Math/abs (.y (normalise (vector2f
-                              (- 0.5 (inc half-size))
-                              (- 0.5 half-size))))))
+  (Math/abs (.y (v/normalise (vector2f
+                               (- 0.5 (inc half-size))
+                               (- 0.5 half-size))))))
 
 (defn- movement-update-position-solid [delta {vx 0 vy 1 :as v} xdir ydir speed body]
   (let [threshold (movement-calc-threshold (:half-width (:body @body)))
@@ -4663,10 +4659,10 @@ assert lastindexOf slash is the same for names in a folder?
   [delta {:keys [control-update speed] :as c} body]
   (let [v (control-update body c delta)]
     (assert (or (nil? v)
-                (zero? (vector-length v))
+                (zero? (v/length v))
                 (normalised? v)))
     (when (and v
-               (not (zero? (vector-length v))))
+               (not (zero? (v/length v))))
       (let [{vx 0 vy 1 :as v} (vec-posi v)
             xdir (Math/signum (float vx))
             ydir (Math/signum (float vy))
@@ -6428,7 +6424,7 @@ so the entity can get in melee range.")
          (render-on-map :on-ground [g _ c [x y]]
            (let [v (vector-from-angle (:degree c))
                  [vx vy] (vec-posi
-                           (scale-vector v psi-charge-body-distance))
+                           (v/scale v psi-charge-body-distance))
                  render-position [(+ x vx)
                                   (+ y vy)]]
              (render-centered-animation (:animation c) render-position)))))
@@ -6740,7 +6736,7 @@ so the entity can get in melee range.")
 ;;; movement (was game.player.settings + game.player.movement)
 
 (defn- player-add-vs [vs]
-  (normalise (reduce vector-add (vector2f [0 0]) vs)))
+  (v/normalise (reduce v/add (vector2f [0 0]) vs)))
 
 (defn- player-calc-movement-v [body]
   (let [r (when (is-key-down? :RIGHT) [1 0])
@@ -6755,8 +6751,8 @@ so the entity can get in melee range.")
       (get-vector-to-mouse-coords)
 
 ;      (or r l u d)
-;      (let [^Vector2f v (player-add-vs (map vector2f (remove nil? [r l u d])))]
-;        (when (pos? (.length v))
+;      (let [v (player-add-vs (map vector2f (remove nil? [r l u d])))]
+;        (when (pos? (v/length v))
 ;          v))
 
       )))
@@ -7916,7 +7912,7 @@ so the entity can get in melee range.")
     (potential-field-player-following body)
 
     :else
-    (normalise
+    (v/normalise
       (vector2f
         (if-chance 50 (rand) (- (rand)))
         (if-chance 50 (rand) (- (rand)))))))
