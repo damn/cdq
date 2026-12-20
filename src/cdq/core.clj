@@ -1,5 +1,7 @@
 (ns cdq.core)
 
+(set! *warn-on-reflection* true)
+
 (defn indexed ; from clojure.contrib.seq-utils (discontinued in 1.3)
   "Returns a lazy sequence of [index, item] pairs, where items come
  from 's' and indexes count up from zero.
