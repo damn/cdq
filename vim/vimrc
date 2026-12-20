@@ -1,6 +1,3 @@
-" TODO also code commands in VIM ! have to search vimrc also for ns names?
-
-
 " Vim settings for this repo. Loaded by ./mvim.
 " Personal mappings from the Dropbox vimrc are not on this machine.
 set nocompatible
@@ -54,6 +51,8 @@ nmap <F3> :vimgrep/<C-R><C-W>/g src/** resources/**/*.edn test/** project.clj vi
 
 " shows the status line which shows the current file name
 set laststatus=2 
+
+set noswapfile
 
 let g:clojure_syntax_keywords = {
 \ 'clojureFunc':
