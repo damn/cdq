@@ -8974,18 +8974,18 @@ PSI-Explosion
 (defn- init-textfield []
   (def ^:private textfield (TextField. app-game-container (get-defaultfont) menu-second-column-x menu-buttons-y (* (+ 15 3) 6) 10))
   (def ^:private textfield-visible (atom false))
-  (.setConsumeEvents textfield false)
-  (.setFocus textfield false)
-  (.setMaxLength textfield 15))
+  (TextField/.setConsumeEvents textfield false)
+  (TextField/.setFocus textfield false)
+  (TextField/.setMaxLength textfield 15))
 
 (defn- start-loading-game [character-name & {new-character :new-character}]
-  (.setFocus textfield false)
+  (TextField/.setFocus textfield false)
   (reset! is-loaded-character (not new-character))
   (reset! current-character-name character-name)
   (enter-state loading-gamestate))
 
 (defn- try-create-character []
-  (when-let [char-name (seq (.getText textfield))]
+  (when-let [char-name (seq (TextField/.getText textfield))]
     (start-loading-game (apply str char-name) :new-character true)))
 
 (def ^:private menu-display (make-guidisplay))
