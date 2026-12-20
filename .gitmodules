@@ -1,3 +1,0 @@
-[submodule "leiningen"]
-	path = leiningen
-	url = https://codeberg.org/leiningen/leiningen.git
