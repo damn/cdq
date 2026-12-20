@@ -10,7 +10,6 @@
            (org.lwjgl.opengl Display)
            (org.newdawn.slick AppGameContainer
                               BasicGame
-                              Color
                               Font
                               GameContainer
                               Graphics
@@ -31,6 +30,7 @@
   (:require [clojure.set :as set]
             [clojure.string :as str]
             [clojure.walk :refer [postwalk]]
+            [com.github.damn.color :as color :refer [->Color color?]]
             [com.github.damn.vector2f :as v :refer [->Vector2f]]
             [utils.prxml :refer [xml-str]]))
 
@@ -1185,26 +1185,26 @@
 
 ;; colors
 
-(def transparent Color/transparent)
-(def white Color/white)
-(def yellow Color/yellow)
-(def red Color/red)
-(def blue Color/blue)
-(def green Color/green)
-(def black Color/black)
-(def gray Color/gray)
-(def cyan Color/cyan)
-(def darkGray Color/darkGray)
-(def lightGray Color/lightGray)
-(def pink Color/pink)
-(def orange Color/orange)
-(def magenta Color/magenta)
+(def transparent color/transparent)
+(def white color/white)
+(def yellow color/yellow)
+(def red color/red)
+(def blue color/blue)
+(def green color/green)
+(def black color/black)
+(def gray color/gray)
+(def cyan color/cyan)
+(def darkGray color/dark-gray)
+(def lightGray color/light-gray)
+(def pink color/pink)
+(def orange color/orange)
+(def magenta color/magenta)
 
 (defn rgbcolor [& {:keys [r g b a darker brighter]
                    :or {r 0 g 0 b 0 a 1 darker 0 brighter 0}}]
-  (-> (Color. (float r) (float g) (float b) (float a))
-      (.darker darker)
-      (.brighter brighter)))
+  (-> (->Color [r g b a])
+      (color/darker darker)
+      (color/brighter brighter)))
 
 (defn set-color [^Graphics g color]
   (.setColor g color))
@@ -1246,7 +1246,7 @@
   ; set this filter so there is no antialiasing effect when images are not at a perfect pixel position or rotated
   ; set in constructor not later in .setFilter so the image will not be loaded (deferred loading)
   (let [image (if transparent
-                (Image. (str file) false Image/FILTER_NEAREST ^Color transparent)
+                (Image. (str file) false Image/FILTER_NEAREST (->Color transparent))
                 (Image. (str file) false Image/FILTER_NEAREST))]
 
     (cond
@@ -2286,7 +2286,7 @@ and the amount of overall 'noise' is gradually reduced: ")
         colors-and-more (graphics-seperate-newline-strings ; draw-string of spritesheetfont does not understand \newline so we have to seperate them manually
                           (remove nil? colors-and-more))] ; we dont want newlines for nils
     (doseq [elem colors-and-more]
-      (if (instance? Color elem)
+      (if (color? elem)
         (.setColor g elem)
         (let [originals (str elem)
               s (apply str (filter allowed-characters originals))]
@@ -2318,7 +2318,7 @@ and the amount of overall 'noise' is gradually reduced: ")
           :or {shift true background true}}
          textcolorseq] (split-kvs-and-more args)
         whole-text (->> textcolorseq
-                     (remove #(instance? Color %))
+                     (remove color?)
                      (remove nil?) ; so there will be no "\n" interposed between empty lines... (render-colored-text does not increse lineh with empty lines)
                      (map str)
                      (interpose "\n")
@@ -2737,7 +2737,7 @@ assert lastindexOf slash is the same for names in a folder?
   ([file tilew tileh]
     (SpriteSheet. ^String file (int tilew) (int tileh)))
   ([file tilew tileh more]
-    (SpriteSheet. ^String file (int tilew) (int tileh) ^Color more)))
+    (SpriteSheet. ^String file (int tilew) (int tileh) (->Color more))))
 
 (defn get-sprite [^SpriteSheet sheet [x y]]
   (.getSprite sheet x y))
@@ -3002,7 +3002,7 @@ assert lastindexOf slash is the same for names in a folder?
   [posi {:keys [color radius] :as light} light-posi]
   (let [distance (get-distance posi light-posi)]
     (when (< distance radius) ; TODO does not take into account width/height of an entity! maybe for square ones (+ radius half-w)
-      (.scaleCopy ^Color color (lightning-get-intensity light distance)))))
+      (color/scale-copy color (lightning-get-intensity light distance)))))
 
 (defn- lightning-get-corner-posi [[x y] corner]
   (let [x (int x),y (int y)]
@@ -3102,11 +3102,11 @@ assert lastindexOf slash is the same for names in a folder?
 ; because image is at maximum brightness..
 ; -> happends a lot but filtering is more expensive!
 ; -> maybe do it in java?
-(defn- lightning-fully-lit? [^Color c]
+(defn- lightning-fully-lit? [c]
   (and
-    (>= (.r c) 1)
-    (>= (.g c) 1)
-    (>= (.b c) 1)))
+    (>= (color/r c) 1)
+    (>= (color/g c) 1)
+    (>= (color/b c) 1)))
 
 ; previously for every image corner the color was calculated & a ray casted, but the difference for most small agents is
 ; very small almost not noticeable, so only the color for the center is calculated which gives a performance boost and is simpler
@@ -3380,9 +3380,9 @@ assert lastindexOf slash is the same for names in a folder?
   (let [tilepos (:value (:position @body))]
     (ingame-loop-comp :string-effect
       {:counter (make-counter duration)
-       :color (Color. ^Color color)}  ; copy before changing it @ set!
+       :color (org.newdawn.slick.Color. ^org.newdawn.slick.Color color)}  ; copy before changing it @ set!
       (active [delta {:keys [color counter] :as c} entity]
-        (set! (.a ^Color color) (- 1 (counter-ratio counter)))
+        (set! (.a ^org.newdawn.slick.Color color) (- 1 (counter-ratio counter)))
         (when (update-counter! entity delta c)
           (add-to-removelist entity)))
       (rendering :below-gui [g {:keys [color counter] :as c}]
@@ -5255,7 +5255,7 @@ so the entity can get in melee range.")
         ratio (get-ratio hp)
         color (body-render-hpbar-color ratio)
         color (if @active-lightning
-                (.darker ^Color color
+                (.darker ^org.newdawn.slick.Color color
                   (let [image (or
                                 (:image (:image-render @body))
                                 (get-animation-frame (current-animation body)))
@@ -8843,7 +8843,7 @@ PSI-Explosion
 (defmethod load-from-disk :image [data]
   (recreate-image data))
 
-(defmethod write-to-disk Color [^Color c]
+(defmethod write-to-disk org.newdawn.slick.Color [^org.newdawn.slick.Color c]
   (with-meta [(.r c) (.g c) (.b c) (.a c)]
              {:pr :color}))
 
@@ -9762,31 +9762,31 @@ PSI-Explosion
     :init (fn [container]
             (def image (create-image "opponents/storage1.png")))
     :render (fn [container g]
-              (fill-rect g 0 0 800 600 Color/blue)
+              (fill-rect g 0 0 800 600 color/blue)
               (.draw image 50 50)
               ; image filter color, white = normal colors; black = black outline
               ; .drawFlash & filterColor => differentoutline colors?
-              (.draw image (float 150) (float 50) Color/blue)
-              (.draw image (float 200) (float 50) Color/white)
-              (.draw (create-selection-image image) (float 200) (float 50) Color/green)
-              (.draw image (float 250) (float 50) Color/black)
+              (.draw image (float 150) (float 50) color/blue)
+              (.draw image (float 200) (float 50) color/white)
+              (.draw (create-selection-image image) (float 200) (float 50) color/green)
+              (.draw image (float 250) (float 50) color/black)
               (render-readable-text g 200 180 :background false (apply str (map char (range 32 91))))
               (render-readable-text g 200 200 :background true
-                                    Color/white "Loading...0%"
-                                    Color/green "Loading...0%"
-                                    Color/yellow "HELLO WORLD\nnewlineyellow"
-                                    Color/white "I LOVE YOU"
+                                    color/white "Loading...0%"
+                                    color/green "Loading...0%"
+                                    color/yellow "HELLO WORLD\nnewlineyellow"
+                                    color/white "I LOVE YOU"
                                     123
                                     nil
-                                    Color/green "NOBODY!"
+                                    color/green "NOBODY!"
                                     nil
                                     nil
                                     1234
                                     5
                                     \o
                                     3/2
-                                    Color/magenta "blablabla \n this is a text \n and it continues\n\n"
-                                    Color/white "forever\nand"
+                                    color/magenta "blablabla \n this is a text \n and it continues\n\n"
+                                    color/white "forever\nand"
                                     "ever"))))
 
 (defn fnplotter! []
@@ -9858,7 +9858,7 @@ PSI-Explosion
             (def ^:private sheet-frames (map #(get-scaled-copy % 2)
                                              (spritesheet-frames "effects/expbig.png" 40 40))))
     :render (fn [container g]
-              (fill-rect g 0 0 800 600 Color/blue)
+              (fill-rect g 0 0 800 600 color/blue)
               (let [img (nth sheet-frames 7)
                     frankenstein (recreate-image (save-image-data img))]
                 (.draw img 50 50)
