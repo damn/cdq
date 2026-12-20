@@ -1,15 +1,6 @@
 (ns cdq.core
   (:gen-class)
-  (:import (java.awt GridLayout Dimension)
-           (java.awt.event KeyEvent ActionListener)
-           (java.io File)
-           (java.util Random)
-           (java.util.zip ZipInputStream)
-           (javax.swing JPanel JFrame JButton ButtonGroup JRadioButton)
-           (game.utils RayCaster)
-           (org.lwjgl.opengl Display)
-           (org.newdawn.slick AppGameContainer
-                              BasicGame
+  (:import (org.newdawn.slick BasicGame
                               Font
                               Graphics
                               Image
@@ -869,11 +860,16 @@
 ; TODO make a visual editor for transitiontile properties?
 ; just set for every tile obligatory/optional and it calculates localid automatically.?
 
-;; Random
-
 ;; rename to 'shuffle', rand and rand-int without the 's'-> just use with require :as.
 ;; maybe even remove the when coll pred?
 ;; also maybe *random* instead passing it everywhere? but not sure about that
+
+(defn ->Random []
+  (java.util.Random.))
+
+; has side effects?
+(defn next-float [random]
+  (java.util.Random/.nextFloat random))
 
 (defn sshuffle
   "Return a random permutation of coll"
@@ -883,15 +879,15 @@
         (java.util.Collections/shuffle al random)
         (clojure.lang.RT/vector (.toArray al)))))
   ([coll]
-    (sshuffle coll (Random.))))
+    (sshuffle coll (->Random))))
 
 (defn srand
-  ([random] (.nextFloat ^Random random))
+  ([random] (next-float random))
   ([n random] (* n (srand random))))
 
 (defn srand-int [n random] (int (srand n random)))
 
-(defn create-seed [] (.nextLong (Random.)))
+(defn create-seed [] (.nextLong (->Random)))
 
 (defn rand-int-between
   "returns a random integer between lower and upper bounds inclusive."
@@ -908,7 +904,7 @@
   ([perc random]
     (< (srand random) (/ perc 100)))
   ([perc]
-    (percent-chance perc (Random.))))
+    (percent-chance perc (->Random))))
 
 (defmacro if-chance
   ([n then]
@@ -967,7 +963,7 @@
   (defn get-screen-width [] width)
   (defn get-screen-height [] height)
   (let [scale (if (= 1 scale) nil scale)
-        container (AppGameContainer. (if scale (ScalableGame. game width height true) game) ; true = maintain aspect ratio
+        container (org.newdawn.slick.AppGameContainer. (if scale (ScalableGame. game width height true) game) ; true = maintain aspect ratio
                                      (if scale (* scale width) width)
                                      (if scale (* scale height) height)
                                      (boolean full-screen))]
@@ -1002,9 +998,9 @@
 (defn fullscreen-supported?
   ([w h]
     (some #(and (= w (.getWidth %)) (= h (.getHeight %)))
-          (Display/getAvailableDisplayModes)))
+          (org.lwjgl.opengl.Display/getAvailableDisplayModes)))
   ([]
-    (let [current (Display/getDisplayMode)]
+    (let [current (org.lwjgl.opengl.Display/getDisplayMode)]
       (fullscreen-supported? (.getWidth current)
                              (.getHeight current)))))
 
@@ -1399,7 +1395,7 @@ and the amount of overall 'noise' is gradually reduced: ")
 ; even bigger islands 62/4
 (defn cellular-automata-gridgen
   [w h & {:keys [fillprob generations wall-borders random]
-          :or {random (java.util.Random.)}}]
+          :or {random (->Random)}}]
   (let [randmap (cellular-make-randmap w h fillprob random)
         grid (if wall-borders
                (assoc-ks randmap (create-borders-positions randmap) :wall)
@@ -2665,7 +2661,7 @@ Rendering the map, minimap, map-entities depends on the camera position"
 ; http://stackoverflow.com/questions/1429172/list-files-inside-a-jar-file
 (defn- assets-get-jar-entries [filter-predicate]
   (let [src (.getCodeSource (.getProtectionDomain game.utils.RayCaster))
-        zip (ZipInputStream. (.openStream (.getLocation src)))]
+        zip (java.util.zip.ZipInputStream. (.openStream (.getLocation src)))]
     (loop [entry (.getNextEntry zip)
            hits []]
       (if entry
@@ -2706,10 +2702,10 @@ assert lastindexOf slash is the same for names in a folder?
 
 
 (defn- assets-get-sorted-pngs [folder & {prefix :prefix}]
-    (let [file (File. ^String (str "resources/" folder))
+    (let [file (java.io.File. ^String (str "resources/" folder))
           listed-files (.listFiles file)
-          pngs (filter #(.endsWith (.getPath ^File %) ".png") listed-files)
-          names (map #(.getName ^File %) pngs)
+          pngs (filter #(.endsWith (.getPath ^java.io.File %) ".png") listed-files)
+          names (map #(.getName ^java.io.File %) pngs)
           result (assets-filter-prefix-and-sort names prefix)]
       (assets-debug-print-result folder prefix result)
       result))
@@ -2780,7 +2776,7 @@ assert lastindexOf slash is the same for names in a folder?
 
 (defn ray-blocked?
   ([start-x start-y target-x target-y]
-    (RayCaster/rayBlocked start-x start-y target-x target-y (get-map-w) (get-map-h) (get-jcell-grid)))
+    (game.utils.RayCaster/rayBlocked start-x start-y target-x target-y (get-map-w) (get-map-h) (get-jcell-grid)))
   ([p1 p2]
     (let [[x1 y1] (vec-posi p1)
           [x2 y2] (vec-posi p2)]
@@ -2788,7 +2784,7 @@ assert lastindexOf slash is the same for names in a folder?
 
 (defn ray-maxsteps
   [start-x start-y vector-x vector-y max-steps]
-  (let [erg (RayCaster/castMaxSteps start-x start-y vector-x vector-y (get-map-w) (get-map-h) (get-jcell-grid) max-steps)]
+  (let [erg (game.utils.RayCaster/castMaxSteps start-x start-y vector-x vector-y (get-map-w) (get-map-h) (get-jcell-grid) max-steps)]
     (if (= -1 erg) :not-blocked erg)))
 
 (defn- raycast-create-double-ray-endpositions
@@ -2819,7 +2815,7 @@ assert lastindexOf slash is the same for names in a folder?
 (defn- raycast-steplist
   [start-x start-y target-x target-y]
   (seq
-    (RayCaster/castSteplist start-x start-y target-x target-y (get-map-w) (get-map-h) (get-jcell-grid))))
+    (game.utils.RayCaster/castSteplist start-x start-y target-x target-y (get-map-w) (get-map-h) (get-jcell-grid))))
 
 ; STEPLIST TEST
 
@@ -8850,15 +8846,16 @@ PSI-Explosion
 (defmethod load-from-disk :color [[r g b a]]
   (rgbcolor :r r :g g :b b :a a))
 
-;;; resolution setup (was game.resolutionsetup)
+(defn awt-dimension [a b]
+  (java.awt.Dimension. a b))
 
 (defn- makeframe []
-  (doto (JFrame. "Resolution Setup")
+  (doto (javax.swing.JFrame. "Resolution Setup")
     (.setVisible true)
     (.setResizable false)
     (.setLocationRelativeTo nil) ; center
-    (.setPreferredSize (Dimension. 300 150))
-    (.setDefaultCloseOperation JFrame/EXIT_ON_CLOSE)))
+    (.setPreferredSize (awt-dimension 300 150))
+    (.setDefaultCloseOperation javax.swing.JFrame/EXIT_ON_CLOSE)))
 
 (defn- fits-in-desktop? [w h]
   (let [displaymode (org.lwjgl.opengl.Display/getDesktopDisplayMode)]
@@ -8869,7 +8866,7 @@ PSI-Explosion
   {:scale scale
    :width width
    :height height
-   :button (JRadioButton. (str width "*" height (when fs " fullscreen")))
+   :button (javax.swing.JRadioButton. (str width "*" height (when fs " fullscreen")))
    :fullscreen fs})
 
 (defn set-enabled! 
@@ -8880,17 +8877,24 @@ PSI-Explosion
   [component comp]
   (java.awt.Container/.add component ^java.awt.Component comp))
 
+(def key-event-vk-s java.awt.event.KeyEvent/VK_S)
+
+(defn action-listener [f]
+  (reify java.awt.event.ActionListener
+    (actionPerformed [_this _e]
+      (f))))
+
 (defn- make-startbutton [start-the-game buttons frame]
-  (let [startbutton (JButton. "Start")]
+  (let [startbutton (javax.swing.JButton. "Start")]
     (doto startbutton
-      (.setMnemonic  KeyEvent/VK_S)
+      (.setMnemonic key-event-vk-s)
       (.addActionListener
-        (reify ActionListener
-          (actionPerformed [this e]
-            (when-let [{:keys [scale fullscreen]} (first (filter #(JButton/.isSelected (:button %)) buttons))]
+        (action-listener
+          (fn []
+            (when-let [{:keys [scale fullscreen]} (first (filter #(javax.swing.JButton/.isSelected (:button %)) buttons))]
               (intern 'cdq.core 'screen-scale scale)
               (set-enabled! startbutton false)
-              (JFrame/.dispose frame)
+              (javax.swing.JFrame/.dispose frame)
               (start-the-game fullscreen))))))))
 
 (defn- disable-too-big-resolutions [buttons]
@@ -8899,27 +8903,30 @@ PSI-Explosion
               (set-enabled! (:button %) false))
            buttons)))
 
+(defn grid-layout [a b]
+  (java.awt.GridLayout. a b))
+
 (defn- resolution-setup-frame [start-the-game]
   (let [scales-res (map (fn [s] [s (* screen-width s) (* screen-height s)]) [1 2 3 4])
         buttons (sort-by :scale
                          (concat (map make-button scales-res)
                                  (map #(make-button % :fs true)
                                       (filter #(fullscreen-supported? (% 1) (% 2)) scales-res))))
-        panel (JPanel. (GridLayout. 0 1))
-        buttongroup (ButtonGroup.)
+        panel (javax.swing.JPanel. (grid-layout 0 1))
+        buttongroup (javax.swing.ButtonGroup.)
         frame (makeframe)
         startbutton (make-startbutton start-the-game buttons frame)]
     (disable-too-big-resolutions buttons)
     (let [recommended (:button (first (filter #(= (:scale %) 3) buttons)))]
-      (JButton/.setSelected (if (JButton/.isEnabled recommended)
+      (javax.swing.JButton/.setSelected (if (javax.swing.JButton/.isEnabled recommended)
                       recommended
-                      (:button (first (filter #(JButton/.isEnabled (:button %)) (reverse buttons)))))
+                      (:button (first (filter #(javax.swing.JButton/.isEnabled (:button %)) (reverse buttons)))))
         true))
-    (dorun (map #(ButtonGroup/.add buttongroup (:button %)) buttons))
+    (dorun (map #(javax.swing.ButtonGroup/.add buttongroup (:button %)) buttons))
     (dorun (map #(add! panel (:button %)) buttons))
     (add! panel startbutton)
     (add! frame panel)
-    (JFrame/.pack frame)))
+    (javax.swing.JFrame/.pack frame)))
 
 ;;; loading (was game.state.loading)
 
@@ -10004,7 +10011,7 @@ PSI-Explosion
 ;          (let [grid (cellular-automata-gridgen 100
 ;                                                100
 ;                                                :fillprob 64
-;                                                :random (java.util.Random.)
+;                                                :random (->Random)
 ;                                                :generations 5
 ;                                                :wall-borders true)
 ;                grid (-> grid connect-regions fix-not-allowed-diagonals undefined-value-behind-walls)]
@@ -10125,7 +10132,7 @@ PSI-Explosion
 ; but takes x2 as long ! ..
 ; can also remove @ place-module :remove-connectionpoint...
 ; use visualvm for bottleneck anyway...
-; test with (Random. seed) & nth coll (srand-int (count ...) random) & (sshuffle) ...
+; test with (->Random seed) & nth coll (srand-int (count ...) random) & (sshuffle) ...
 
 (defn- is-corner-position? [[x y] grid] ; TODO move to grid2d/cdq.core ?
   (and (or (= x 0) (= x (dec (width grid))))
