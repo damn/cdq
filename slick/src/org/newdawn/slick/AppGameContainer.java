@@ -489,7 +489,7 @@ public class AppGameContainer extends GameContainer {
 	 */
 	public void destroy() {
 		Display.destroy();
-		AL.destroy();
+		org.lwjgl.openal.ALBackend.destroy();
 	}
 	
 	/**

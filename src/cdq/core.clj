@@ -940,13 +940,14 @@
 (def ^:private icon-strings (into-array ["icon16.tga" "icon32.tga"]))
 
 (defn create-and-start-app-game-container
-  [& {:keys [game width height show-fps lock-framerate full-screen scale]}]
+  [& {:keys [game width height show-fps lock-framerate full-screen scale container-width container-height]}]
   (defn get-screen-width [] width)
   (defn get-screen-height [] height)
-  (let [scale (if (= 1 scale) nil scale)
-        container (org.newdawn.slick.AppGameContainer. (if scale (org.newdawn.slick.ScalableGame. game width height true) game) ; true = maintain aspect ratio
-                                     (if scale (* scale width) width)
-                                     (if scale (* scale height) height)
+  (let [scaled-window? (and scale (not= 1 scale) (nil? container-width))
+        wrap-game? (or scaled-window? container-width)
+        container (org.newdawn.slick.AppGameContainer. (if wrap-game? (org.newdawn.slick.ScalableGame. game width height true) game) ; true = maintain aspect ratio
+                                     (or container-width (if scaled-window? (* scale width) width))
+                                     (or container-height (if scaled-window? (* scale height) height))
                                      (boolean full-screen))]
 
     (.setIcons container icon-strings)
@@ -956,8 +957,8 @@
         (.setTargetFrameRate 60)
         (.setVSync true)))
     (def app-game-container container)
-    (.start (Thread.
-              #(.start container)))))
+    (.setAlwaysRender container true)
+    (.start container)))
 
 (defn start-slick-basicgame
   [& {:keys [full-screen title width height init update render]
@@ -8905,7 +8906,7 @@ PSI-Explosion
             (when-let [{:keys [scale fullscreen]} (first (filter #(javax.swing.JButton/.isSelected (:button %)) buttons))]
               (intern 'cdq.core 'screen-scale scale)
               (set-enabled! startbutton false)
-              (javax.swing.JFrame/.dispose frame)
+              (javax.swing.JFrame/.setVisible frame false)
               (start-the-game fullscreen))))))))
 
 (defn- disable-too-big-resolutions [buttons]
@@ -9772,15 +9773,32 @@ PSI-Explosion
                                     (proxy [org.newdawn.slick.state.StateBasedGame] [title]
                                       (initStatesList [_]
                                         (dorun (map #(.addState this %) states)))))
-                         (create-and-start-app-game-container
-                           :game state-based-game
-                           :width screen-width
-                           :height screen-height
-                           :scale screen-scale
-                           :full-screen fullscreen
-                           :show-fps false
-                           :lock-framerate false))]
-    (resolution-setup-frame start-the-game)))
+                         (let [desktop (when fullscreen
+                                         (org.lwjgl.opengl.Display/getDesktopDisplayMode))]
+                           (create-and-start-app-game-container
+                             :game state-based-game
+                             :width screen-width
+                             :height screen-height
+                             :scale screen-scale
+                             :full-screen fullscreen
+                             :container-width (when desktop (.getWidth ^org.lwjgl.opengl.DisplayMode desktop))
+                             :container-height (when desktop (.getHeight ^org.lwjgl.opengl.DisplayMode desktop))
+                             :show-fps true
+                             :lock-framerate true)))
+        choice (promise)
+        mac? (.contains (System/getProperty "os.name") "Mac")]
+    (if mac?
+      ;; Swing/AWT and GLFW cannot share the macOS first thread.
+      (do
+        (org.lwjgl.opengl.Display/ensureGlfw)
+        (intern 'cdq.core 'screen-scale 3)
+        (start-the-game true))
+      (do
+        (resolution-setup-frame (fn [fullscreen] (deliver choice fullscreen)))
+        (loop []
+          (when (= ::timeout (deref choice 50 ::timeout))
+            (recur)))
+        (start-the-game @choice)))))
 
 (defn -main []
   (game!))

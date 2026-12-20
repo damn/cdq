@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# List or run Slick2D's Java visual tests from the repo root.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")" && pwd)"
+cd "$ROOT"
+
+TEST_ROOT="slick/src/org/newdawn/slick/tests"
+
+list_tests() {
+  find "$TEST_ROOT" -name '*.java' | sort | while read -r file; do
+    if grep -q 'public static void main' "$file"; then
+      rel="${file#slick/src/}"
+      class="${rel%.java}"
+      class="${class//\//.}"
+      echo "$class"
+    fi
+  done
+}
+
+resolve_class() {
+  local name="$1"
+  if [[ "$name" == org.newdawn.slick.tests.* ]]; then
+    echo "$name"
+    return
+  fi
+  if [[ "$name" == xml.* ]]; then
+    echo "org.newdawn.slick.tests.$name"
+    return
+  fi
+  if [[ -f "$TEST_ROOT/${name}.java" ]]; then
+    echo "org.newdawn.slick.tests.$name"
+    return
+  fi
+  if [[ -f "$TEST_ROOT/xml/${name}.java" ]]; then
+    echo "org.newdawn.slick.tests.xml.$name"
+    return
+  fi
+  echo "Unknown Slick test: $name" >&2
+  echo "Run ./slick-tests with no arguments to list the tests." >&2
+  exit 1
+}
+
+if [[ $# -eq 0 || "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
+  echo "Slick2D Java tests"
+  echo
+  echo "Usage:"
+  echo "  ./slick-tests                 list tests"
+  echo "  ./slick-tests TestBox         run Slick's TestBox suite"
+  echo "  ./slick-tests AlphaMapTest    run one test"
+  echo
+  echo "Tests:"
+  list_tests
+  exit 0
+fi
+
+CLASS="$(resolve_class "$1")"
+shift
+exec ./lein run -m "$CLASS" "$@"

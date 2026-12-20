@@ -181,14 +181,14 @@ public class ImmediateModeOGLRenderer implements SGL {
 	 * @see org.newdawn.slick.opengl.renderer.SGL#glGetFloat(int, java.nio.FloatBuffer)
 	 */
 	public void glGetFloat(int id, FloatBuffer ret) {
-		GL11.glGetFloat(id, ret);
+		GL11.glGetFloatv(id, ret);
 	}
 
 	/**
 	 * @see org.newdawn.slick.opengl.renderer.SGL#glGetInteger(int, java.nio.IntBuffer)
 	 */
 	public void glGetInteger(int id, IntBuffer ret) {
-		GL11.glGetInteger(id, ret);
+		GL11.glGetIntegerv(id, ret);
 	}
 
 	/**
@@ -362,7 +362,7 @@ public class ImmediateModeOGLRenderer implements SGL {
 	 * @see org.newdawn.slick.opengl.renderer.SGL#glLoadMatrix(java.nio.FloatBuffer)
 	 */
 	public void glLoadMatrix(FloatBuffer buffer) {
-		GL11.glLoadMatrix(buffer);
+		GL11.glLoadMatrixf(buffer);
 	}
 
 	/*
