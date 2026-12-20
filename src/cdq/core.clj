@@ -1,7 +1,6 @@
 (ns cdq.core
   (:gen-class)
-  (:import (org.newdawn.slick BasicGame
-                              Font
+  (:import (org.newdawn.slick Font
                               Graphics
                               Image
                               Input
@@ -13,17 +12,8 @@
            (org.newdawn.slick.gui TextField)
            (org.newdawn.slick.loading LoadingList)
            (org.newdawn.slick.geom Circle Rectangle Shape Transform)
-           (org.newdawn.slick.state BasicGameState StateBasedGame)
-           (org.newdawn.slick.tiled LightManager TiledMap TileSet)
-           (org.newdawn.slick.util.pathfinding AStarPathFinder Mover Path TileBasedMap)
-           (org.newdawn.slick.opengl CursorLoader))
-  (:require [clojure.set :as set]
-            [clojure.string :as str]
-            [clojure.walk :refer [postwalk]]
-            [com.github.damn.color :as color :refer [->Color color?]]
-            [com.github.damn.game-container :as gc]
-            [com.github.damn.vector2f :as v :refer [->Vector2f]]
-            [utils.prxml :refer [xml-str]]))
+           (org.newdawn.slick.state StateBasedGame)
+           (org.newdawn.slick.tiled LightManager TiledMap TileSet)))
 
 (defn indexed ; from clojure.contrib.seq-utils (discontinued in 1.3)
   "Returns a lazy sequence of [index, item] pairs, where items come
@@ -203,6 +193,8 @@
 		     of 4 and a height of 3, then the GIDs in the data stream will be in
 		     the following order (0,0) (1,0) (2,0) (3,0) (0,1) (1,1) (2,1) (3,1)
 		     (0,2) (1,2) (2,2) (3,2)")
+
+(require '[utils.prxml :refer [xml-str]])
 		
 (defn make-tiledmap-file [tilesize targetfile grid calc-gid & tilesets]
   (let [width (width grid)
@@ -984,7 +976,7 @@
            update (fn [container delta])
            render (fn [container g])}}]
   (create-and-start-app-game-container
-    :game (proxy [BasicGame] [title]
+    :game (proxy [org.newdawn.slick.BasicGame] [title]
             (init [container]
               (init container))
             (update [container delta]
@@ -1028,6 +1020,8 @@
 
 (defn reset-font [g] (.setFont ^Graphics g (get-defaultfont)))
 
+(require '[com.github.damn.game-container :as gc])
+
 (defn- get-font []
   (.getFont ^Graphics (gc/graphics app-game-container)))
 
@@ -1043,6 +1037,8 @@
 (defn get-text-height
   ([text] (get-text-height text (get-font)))
   ([text font] (* (number-of-lines text) (get-line-height font))))
+
+(require '[clojure.string :as str])
 
 (defn get-text-width
   ([text font] (.getWidth ^Font font (apply max-key count (str/split-lines text))))
@@ -1179,7 +1175,7 @@
       (do (assert (integer? state)) state)
       (.getID state))))
 
-;; colors
+(require '[com.github.damn.color :as color :refer [->Color color?]])
 
 (def transparent color/transparent)
 (def white color/white)
@@ -1552,7 +1548,7 @@ and the amount of overall 'noise' is gradually reduced: ")
 
 ;; populate / astar pathfinding
 
-(defn- astar-pathposi-seq [^Path thepath]
+(defn- astar-pathposi-seq [^org.newdawn.slick.util.pathfinding.Path thepath]
   (map
     #(let [step (.getStep thepath %)]
        [(.getX step)
@@ -1562,7 +1558,7 @@ and the amount of overall 'noise' is gradually reduced: ")
 (defn astar-find-path [start target grid pathblocked?]
   {:pre [(not (pathblocked? grid start))
          (not (pathblocked? grid target))]}
-  (let [tilebasedmap (reify TileBasedMap
+  (let [tilebasedmap (reify org.newdawn.slick.util.pathfinding.TileBasedMap
                        (getWidthInTiles [this] (width grid))
                        (getHeightInTiles [this] (height grid))
                        (pathFinderVisited [this x y] false)
@@ -1570,9 +1566,9 @@ and the amount of overall 'noise' is gradually reduced: ")
                        (blocked [this context tx ty] (boolean (pathblocked? grid [tx ty]))))
         astarpathfinder (let [maxsearchdist (* (width grid) (height grid))
                               allowdiagmovement false]
-                          (proxy [AStarPathFinder] [tilebasedmap maxsearchdist allowdiagmovement]))
+                          (proxy [org.newdawn.slick.util.pathfinding.AStarPathFinder] [tilebasedmap maxsearchdist allowdiagmovement]))
 
-        mover (reify Mover)
+        mover (reify org.newdawn.slick.util.pathfinding.Mover)
         [sx sy] start
         [tx ty] target]
     (astar-pathposi-seq (.findPath astarpathfinder mover sx sy tx ty))))
@@ -1611,6 +1607,8 @@ and the amount of overall 'noise' is gradually reduced: ")
     {:end end-posi
      :path-posis path-posis
      :stuff-posis stuff-posis}))
+
+(require '[com.github.damn.vector2f :as v :refer [->Vector2f]])
 
 (defn vector2f? [x]
   (instance? org.newdawn.slick.geom.Vector2f x))
@@ -2907,6 +2905,8 @@ assert lastindexOf slash is the same for names in a folder?
    :depends [:body]})
 
 (def ^:private minimap-scale 1)
+
+(require '[clojure.set :as set])
 
 (defn- minimap-render-bodies [g x y start-leftx start-topy width-in-tiles height-in-tiles]
   (doseq [body (reset! (minimap-get-bodies) (set/select #(get @id-entity-map (:id (meta %))) @(minimap-get-bodies))) ; swap?
@@ -5326,7 +5326,7 @@ so the entity can get in melee range.")
       hotspoty 0]
 
   (deflazygetter ^:private item-get-default-mouse-cursor
-    (-> (CursorLoader/get) (.getCursor "cursor.png" hotspotx hotspoty)))
+    (-> (org.newdawn.slick.opengl.CursorLoader/get) (.getCursor "cursor.png" hotspotx hotspoty)))
 
   (defn reset-default-mouse-cursor []
     (set-mouse-cursor (item-get-default-mouse-cursor) hotspotx hotspoty)))
@@ -7213,6 +7213,8 @@ so the entity can get in melee range.")
   (binding [*print-meta* true]
     (pr-str x)))
 
+(require '[clojure.walk :refer [postwalk]])
+
 (defn- session-write-file [data]
   (->> (postwalk write-to-disk data)
        (assoc (session-read-file) @current-character-name)
@@ -8928,32 +8930,49 @@ PSI-Explosion
     (add! frame panel)
     (javax.swing.JFrame/.pack frame)))
 
-;;; loading (was game.state.loading)
-
 (def is-loaded-character (atom false))
 
 (def ^:private loading-render-once (atom false))
 
+(defn basic-game-state
+  [{:keys [id enter init update render key-pressed]}]
+  (proxy [org.newdawn.slick.state.BasicGameState] []
+    (getID []
+      (id))
+    (enter [container statebasedgame]
+      (enter container statebasedgame))
+    (leave [container statebasedgame])
+    (init [container statebasedgame]
+      (init container statebasedgame))
+    (update [container statebasedgame delta]
+      (update container statebasedgame delta))
+    (render [container statebasedgame g]
+      (render container statebasedgame g))
+    (keyPressed [int-key chr]
+      (key-pressed int-key chr))))
+
 (def loading-gamestate
   (let [id (get-unique-number)]
-    (proxy [BasicGameState] []
-      (getID [] id)
+    (basic-game-state
+      {:id (fn [] id)
 
-      (enter [container statebasedgame]
-        (reset! loading-render-once false))
+       :enter (fn [container statebasedgame]
+                (reset! loading-render-once false))
 
-      (init [container statebasedgame])
+       :init (fn [container statebasedgame])
 
-      (update [container statebasedgame delta]
-        (when @loading-render-once
-          (log "Loading new session")
-          (cdq.core/init-session @is-loaded-character)
-          (log "Finished loading new session")
-          (enter-state ingame)))
+       :update (fn [container statebasedgame delta]
+                 (when @loading-render-once
+                   (log "Loading new session")
+                   (cdq.core/init-session @is-loaded-character)
+                   (log "Finished loading new session")
+                   (enter-state ingame)))
 
-      (render [container statebasedgame g]
-        (reset! loading-render-once true)
-        (render-readable-text g (/ (get-screen-width) 2) (/ (get-screen-height) 2) :centerx true "Loading...")))))
+       :render (fn [container statebasedgame g]
+                 (reset! loading-render-once true)
+                 (render-readable-text g (/ (get-screen-width) 2) (/ (get-screen-height) 2) :centerx true "Loading..."))
+       :key-pressed (fn [int-key chr])
+       })))
 
 ;;; mainmenu (was game.state.mainmenu)
 
@@ -9034,42 +9053,31 @@ PSI-Explosion
 
 (def ^:private music nil)
 
-
 (def mainmenu-gamestate
   (let [id (get-unique-number)]
-    (proxy [BasicGameState] []
-      (getID [] id)
-
-      (enter [container statebasedgame]
-        (LoadingList/setDeferredLoading false)
-        (when music
-          (.loop ^Music music))
-        (reset-menu-state))
-
-      (keyPressed [int-key chr]
-        (when (and @textfield-visible (= int-key Input/KEY_ENTER))
-          (try-create-character))
-        (when (= int-key Input/KEY_ESCAPE)
-          (.exit app-game-container)))
-
-      (leave [container statebasedgame])
-
-      (init [container statebasedgame])
-
-      (update [container statebasedgame delta]
-        (update-mousebutton-state)
-        (update-guicomponent menu-display))
-
-      (render [container statebasedgame g]
-        (render-guicomponent g menu-display)
-        (when @textfield-visible
-          (.render textfield container g))
-        (render-readable-text g half-screen-w 0 :centerx true :background false :bigfont true "Cyber Dungeon Quest")
-        (render-readable-text g half-screen-w (- screen-height (get-line-height)) :centerx true :background false version)))))
-
-;;; ingame (was game.state.ingame)
-
-;;; item update (was game.item.update)
+    (basic-game-state 
+      {:id (fn [] id)
+       :enter (fn [container statebasedgame]
+                (LoadingList/setDeferredLoading false)
+                (when music
+                  (.loop ^Music music))
+                (reset-menu-state))
+       :key-pressed (fn [int-key chr]
+                      (when (and @textfield-visible (= int-key Input/KEY_ENTER))
+                        (try-create-character))
+                      (when (= int-key Input/KEY_ESCAPE)
+                        (.exit app-game-container)))
+       :leave (fn [container statebasedgame])
+       :init (fn [container statebasedgame])
+       :update (fn [container statebasedgame delta]
+                 (update-mousebutton-state)
+                 (update-guicomponent menu-display))
+       :render (fn [container statebasedgame g]
+                 (render-guicomponent g menu-display)
+                 (when @textfield-visible
+                   (.render textfield container g))
+                 (render-readable-text g half-screen-w 0 :centerx true :background false :bigfont true "Cyber Dungeon Quest")
+                 (render-readable-text g half-screen-w (- screen-height (get-line-height)) :centerx true :background false version))})))
 
 (defn- update-drag-and-drop []
   (let [mouseover-cell (get-mouseover-item-cell)]
@@ -9434,28 +9442,34 @@ PSI-Explosion
       (render-debug g 25 (get-mouseover-body)))))
 
 (def ingame-gamestate
-  (proxy [BasicGameState] []
-    (getID [] ingame)
+  (basic-game-state
+    {:id
+     (fn [] ingame)
 
-    (enter [container statebasedgame]
-      (clear-key-pressed-record)
-      (clear-mouse-pressed-record))
+     :enter
+     (fn [container statebasedgame]
+       (clear-key-pressed-record)
+       (clear-mouse-pressed-record))
 
-    (init [container statebasedgame])
+     :init
+     (fn [container statebasedgame])
 
-    (update [container statebasedgame delta]
-      (let [delta (min delta cdq.core/max-delta)]
-        (update-shake delta)
-        (update-game delta)))
+     :update
+     (fn [container statebasedgame delta]
+       (let [delta (min delta cdq.core/max-delta)]
+         (update-shake delta)
+         (update-game delta)))
 
-    (render [container statebasedgame g]
-      (translate-shake-before-render g)
-      (rendermap g)
-      (render-map-content g)
-      (render-gui g)
-      (translate-shake-after-render g))
+     :render
+     (fn [container statebasedgame g]
+       (translate-shake-before-render g)
+       (rendermap g)
+       (render-map-content g)
+       (render-gui g)
+       (translate-shake-after-render g))
 
-    (keyPressed [int-key chr])))
+     :key-pressed
+     (fn [int-key chr])}))
 
 ;;; options (was game.state.options)
 
@@ -9466,51 +9480,63 @@ PSI-Explosion
 (def ^:private options-display)
 
 (def options-gamestate
-  (proxy [BasicGameState] []
-    (getID [] options)
+  (basic-game-state
+    {:id
+    (fn [] options)
 
-    (enter [container statebasedgame])
+    :enter
+    (fn [container statebasedgame])
 
-    (init [container statebasedgame])
+    :init
+    (fn [container statebasedgame])
 
-    (update [container statebasedgame delta]
+    :update
+    (fn [container statebasedgame delta]
       (update-mousebutton-state)
       (update-guicomponent options-display)
       (when (is-key-pressed? :ESCAPE)
         (enter-state ingame)))
 
-    (render [container statebasedgame g]
-      (render-guicomponent g options-display))))
+    :render
+    (fn [container statebasedgame g]
+      (render-guicomponent g options-display))
+    :key-pressed (fn [int-key chr])
+    }))
 
 ;;; minimap (was game.state.minimap)
 
 (def minimap-gamestate
-  (proxy [BasicGameState] []
-    (getID [] minimap)
-
-    (enter [container statebasedgame])
-
-    (init [container statebasedgame])
-
-    (update [container statebasedgame delta]
+  (basic-game-state
+    {:id
+    (fn [] minimap)
+    :enter
+    (fn [container statebasedgame])
+    :init
+    (fn [container statebasedgame])
+    :update
+    (fn [container statebasedgame delta]
       (when (or (is-key-pressed? :TAB)
                 (is-key-pressed? :ESCAPE))
         (enter-state ingame)))
-
-    (render [container statebasedgame g]
-      (render-minimap g))))
+    :render
+    (fn [container statebasedgame g]
+      (render-minimap g))
+    :key-pressed (fn [int-key chr])
+    }))
 
 (defn deferred-preload-gamestate [id init!]
   (let [next-resource (atom nil)
         loaded-resources (atom [])]
-    (proxy [BasicGameState] []
-      (getID [] id)
-
-      (init [container statebasedgame]
+    (basic-game-state
+      {:id
+      (fn [] id)
+      :enter (fn [container statebasedgame])
+      :init
+      (fn [container statebasedgame]
         (LoadingList/setDeferredLoading true)
         (init!))
-
-      (update [container statebasedgame delta]
+      :update
+      (fn [container statebasedgame delta]
         (when-let [resource @next-resource]
           (.load resource)
           (swap! loaded-resources conj resource)
@@ -9519,9 +9545,11 @@ PSI-Explosion
           (reset! next-resource (.getNext (LoadingList/get))))
         (when (zero? (.getRemainingResources (LoadingList/get)))
           (enter-state mainmenu-gamestate)))
-
-      (render [container statebasedgame g]
-        (render-readable-text g 0 0 :shift true (apply str (interleave (map #(.getDescription %) @loaded-resources) (repeat "\n"))))))))
+      :render
+      (fn [container statebasedgame g]
+        (render-readable-text g 0 0 :shift true (apply str (interleave (map #(.getDescription %) @loaded-resources) (repeat "\n")))))
+      :key-pressed (fn [int-key chr])
+      })))
 
 ; TODO 'D' debug mode / 'P' - pause (not shown)
 
@@ -9529,9 +9557,15 @@ PSI-Explosion
 (def production-config  {:map-impl-namespace 'game.maps.impl})
 (def test-config        {:map-impl-namespace 'game.maps.impl-test})
 
-; TODO first one namespace -> can use dev-loop then (weird require/intern/etc stuff?)
-; also searching simpler
+(require '[nrepl.server])
+(require '[clojure.java.io :as io])
+
 (defn game! []
+  (let [server (nrepl.server/start-server)
+        port (:port server)
+        port-file (java.io.File. ".nrepl-port")]
+    (.deleteOnExit ^java.io.File port-file)
+    (spit port-file port))
   (.bindRoot #'config development-config)
   (let [title "Cyber-Dungeon-Quest"
         init! (fn []
