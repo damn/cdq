@@ -114,7 +114,7 @@
 
 (defn approx-numbers [a b epsilon]
   (<=
-    (Math/abs (float (- a b)))
+    (abs (- a b))
     epsilon))
 
 (defn round-n-decimals [x n]
@@ -1715,9 +1715,9 @@ and the amount of overall 'noise' is gradually reduced: ")
    [[x2 y2] half-w2 half-h2]]
   (and
     (let [x1 (float x1),x2 (float x2),half-w1 (float half-w1),half-w2 (float half-w2)]
-      (< (Math/abs (- x1 x2)) (+ half-w1 half-w2)))
+      (< (abs (- x1 x2)) (+ half-w1 half-w2)))
     (let [y1 (float y1),y2 (float y2),half-h1 (float half-h1),half-h2 (float half-h2)]
-      (< (Math/abs (- y1 y2)) (+ half-h1 half-h2)))))
+      (< (abs (- y1 y2)) (+ half-h1 half-h2)))))
 
 (defn tiles-inside-rect
   "x,y centerposition. tiles are integer positions. First tile is top left tile!"
@@ -1745,13 +1745,13 @@ and the amount of overall 'noise' is gradually reduced: ")
   [[x1 y1] [x2 y2] range-square]
   (let [x1 (float x1)
         x2 (float x2)
-        xdist (Math/abs (- x1 x2))
+        xdist (abs (- x1 x2))
         xdist-sqr (* xdist xdist)]
     (if (> xdist-sqr range-square)
       false
       (let [y1 (float y1)
             y2 (float y2)
-            ydist (Math/abs (- y1 y2))
+            ydist (abs (- y1 y2))
             ydist-sqr (* ydist ydist)]
         (if (> ydist-sqr range-square)
           false
@@ -1826,7 +1826,7 @@ and the amount of overall 'noise' is gradually reduced: ")
 (defn smallest-distance [a b]
 	{:pre [(degrees? a) (degrees? b)]
 	 :post [(degrees? %)]}
-  (let [dist (Math/abs (float (- a b)))]
+  (let [dist (abs (- a b))]
     (if (> dist 180) (- 360 dist) dist)))
 
 (defn rotate-angle-to-angle [current-angle new-angle rotationspeed delta]
@@ -2964,8 +2964,8 @@ assert lastindexOf slash is the same for names in a folder?
         [camerax cameray] (int-posi (get-camera-position))
         start-leftx (- camerax half-w-tiles)
         start-topy (- cameray half-h-tiles)
-        shift-right (if (neg? start-leftx) (Math/abs (float start-leftx)) 0)
-        shift-down (if (neg? start-topy) (Math/abs (float start-topy)) 0)
+        shift-right (if (neg? start-leftx) (abs start-leftx) 0)
+        shift-down (if (neg? start-topy) (abs start-topy) 0)
         subimg (minimap-cut-sub-image (minimap-get-image) start-leftx start-topy width-in-tiles height-in-tiles shift-right shift-down)
         subimage (get-scaled-copy subimg minimap-scale)]
     (fill-rect g x y px-width px-height (rgbcolor :r 1 :g 1 :b 1 :a 0.3))
@@ -3633,8 +3633,8 @@ assert lastindexOf slash is the same for names in a folder?
           [cx cy] (get-camera-position)
           px (float cx)
           py (float cy)
-          xdist (Math/abs (- x px))
-          ydist (Math/abs (- y py))]
+          xdist (abs (- x px))
+          ydist (abs (- y py))]
       (and
         (<= xdist (inc half-display-w-in-tiles))
         (<= ydist (inc half-display-h-in-tiles))))
@@ -4634,9 +4634,9 @@ assert lastindexOf slash is the same for names in a folder?
 (defn- movement-calc-threshold
   "Until entity is in the tile next to target and does not need to slide anymore"
   [half-size] ; assert entity half-w = half-h
-  (Math/abs (.y (v/normalise (vector2f
-                               (- 0.5 (inc half-size))
-                               (- 0.5 half-size))))))
+  (abs (v/y (v/normalise (vector2f
+                           (- 0.5 (inc half-size))
+                           (- 0.5 half-size))))))
 
 (defn- movement-update-position-solid [delta {vx 0 vy 1 :as v} xdir ydir speed body]
   (let [threshold (movement-calc-threshold (:half-width (:body @body)))
@@ -4644,9 +4644,9 @@ assert lastindexOf slash is the same for names in a folder?
         noclip (:noclip (:movement @body))
         success (or
                   (movement-try-move body v xdir ydir delta speed movement-type noclip)
-                  (when (or (is-player? body) (> (Math/abs (float vx)) threshold))
+                  (when (or (is-player? body) (> (abs vx) threshold))
                     (movement-try-move body [xdir 0] xdir ydir delta speed movement-type noclip))
-                  (when (or (is-player? body) (> (Math/abs (float vy)) threshold))
+                  (when (or (is-player? body) (> (abs vy) threshold))
                     (movement-try-move body [0 ydir] ydir ydir delta speed movement-type noclip)))]
     (when success
       ; hier nicht rotiert um bewegten vektor(success) sondern um gewunschten vektor da sonst zittern die monster herum
