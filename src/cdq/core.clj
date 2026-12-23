@@ -2,20 +2,6 @@
 
 (set! *warn-on-reflection* true)
 
-(defn indexed ; from clojure.contrib.seq-utils (discontinued in 1.3)
-  "Returns a lazy sequence of [index, item] pairs, where items come
- from 's' and indexes count up from zero.
-
- (indexed '(a b c d)) => ([0 a] [1 b] [2 c] [3 d])"
-  [s]
-  (map vector (iterate inc 0) s))
-
-(defn positions ; from clojure.contrib.seq-utils (discontinued in 1.3)
-  "Returns a lazy sequence containing the positions at which pred
-	 is true for items in coll."
-  [pred coll]
-  (for [[idx elt] (indexed coll) :when (pred elt)] idx))
-
 (defn distinct-seq?
   "same as (apply distinct? coll) but returns true if coll is empty/nil."
   [coll]
@@ -160,11 +146,15 @@
 
 (import '(org.newdawn.slick.tiled TiledMap TileSet))
 
-(defn get-spriteidx [[x y] ^TiledMap tiled-map layer-idx]
-  (let [gid (.getTileId tiled-map x y layer-idx)]
+(require '[cdq.tiled-map :as tiled-map])
+(require '[cdq.tile-set :as tile-set])
+
+(defn get-spriteidx [[x y] tiled-map layer-idx]
+  (let [gid (tiled-map/tile-id tiled-map x y layer-idx)]
     (when-not (zero? gid)
-      (let [tileset ^TileSet (.getTileSetByGID tiled-map gid)]
-        (convert-to-spriteposi (- gid (.firstGID tileset)) (.tilesAcross tileset))))))
+      (let [tile-set (tiled-map/tile-set-by-gid tiled-map gid)]
+        (convert-to-spriteposi (- gid (tile-set/first-gid tile-set)) 
+                               (tile-set/tiles-across tile-set))))))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
@@ -649,8 +639,10 @@
                  :ground
                  value))))
 
+(require '[cdq.coll :as coll])
+
 (defn- position-of [elem coll]
-  (first (positions #{elem} coll)))
+  (first (coll/positions #{elem} coll)))
 
 (defn- comes-after? "checks if o1 comes after o2."
   [o1 o2]
@@ -659,7 +651,7 @@
 (defn- has-correct-order? [elem a-seq]
   (if-not (:after elem)
     true
-    (let [posis (positions #(comes-after? elem %) a-seq)]
+    (let [posis (coll/positions #(comes-after? elem %) a-seq)]
       (cond
         (empty? posis) true
 
@@ -676,7 +668,7 @@
 (defn- fix [incorrect a-seq]
   (let [adjusted-seq (remove-one incorrect a-seq)
         correct-idx (inc (apply max
-                           (positions #(comes-after? incorrect %) adjusted-seq)))]
+                           (coll/positions #(comes-after? incorrect %) adjusted-seq)))]
     (concat (take correct-idx adjusted-seq) [incorrect] (drop correct-idx adjusted-seq))))
 
 (defn order-maps
@@ -5933,8 +5925,8 @@ so the entity can get in melee range.")
 (let [order (get-8-neighbour-positions [0 0])]
   (def ^:private pf-diagonal-check-indizes
     (into {} (for [[x y] (filter diagonal-direction? order)]
-               [(first (positions #(= % [x y]) order))
-                (vec (positions #(some #{%} [[x 0] [0 y]])
+               [(first (coll/positions #(= % [x y]) order))
+                (vec (coll/positions #(some #{%} [[x 0] [0 y]])
                                 order))]))))
 
 (defn pf-print-cells [cells] ; for debug
