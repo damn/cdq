@@ -144,8 +144,6 @@
   [(mod localid sheetw)
    (int (/ localid sheetw))])
 
-(import '(org.newdawn.slick.tiled TiledMap TileSet))
-
 (require '[cdq.tiled-map :as tiled-map])
 (require '[cdq.tile-set :as tile-set])
 
@@ -931,17 +929,20 @@
 ;The implementation will use the supplied ByteBuffers with image data in RGBA and perform any conversions nescesarry for the specific platform.
 (def ^:private icon-strings (into-array ["icon16.tga" "icon32.tga"]))
 
+(require '[cdq.app-game-container :as app-game-container])
+(require '[cdq.scalable-game :as scalable-game])
+
 (defn create-and-start-app-game-container
   [& {:keys [game width height show-fps lock-framerate full-screen scale container-width container-height]}]
   (defn get-screen-width [] width)
   (defn get-screen-height [] height)
   (let [scaled-window? (and scale (not= 1 scale) (nil? container-width))
         wrap-game? (or scaled-window? container-width)
-        container (org.newdawn.slick.AppGameContainer. (if wrap-game? (org.newdawn.slick.ScalableGame. game width height true) game) ; true = maintain aspect ratio
-                                     (or container-width (if scaled-window? (* scale width) width))
-                                     (or container-height (if scaled-window? (* scale height) height))
-                                     (boolean full-screen))]
-
+        container (app-game-container/create 
+                    (if wrap-game? (scalable-game/create game width height true) game) ; true = maintain aspect ratio
+                    (or container-width (if scaled-window? (* scale width) width))
+                    (or container-height (if scaled-window? (* scale height) height))
+                    (boolean full-screen))]
     (.setIcons container icon-strings)
     (.setShowFPS container (boolean show-fps))
     (when lock-framerate
@@ -952,19 +953,19 @@
     (.setAlwaysRender container true)
     (.start container)))
 
+(require '[cdq.basic-game :as basic-game])
+
 (defn start-slick-basicgame
   [& {:keys [full-screen title width height init update render]
       :or {title "test" width 800 height 600
            update (fn [container delta])
            render (fn [container g])}}]
   (create-and-start-app-game-container
-    :game (proxy [org.newdawn.slick.BasicGame] [title]
-            (init [container]
-              (init container))
-            (update [container delta]
-              (update container delta))
-            (render [container g]
-              (render container g)))
+    :game (basic-game/create 
+            {:title title
+             :init init
+             :update update
+             :render render})
     :width width
     :height height
     :full-screen full-screen))
@@ -2476,6 +2477,8 @@ Rendering the map, minimap, map-entities depends on the camera position"
   (reify org.newdawn.slick.tiled.LightManager
     (setBrightness [_this image x y]
       (f image x y))))
+
+(import '(org.newdawn.slick.tiled TiledMap))
 
 (defn construct-tiledmap
   ([file]
@@ -9561,7 +9564,7 @@ PSI-Explosion
 
 ; TODO 'D' debug mode / 'P' - pause (not shown)
 
-(def development-config {:map-impl-namespace 'game.maps.impl})
+(def development-config {:map-impl-namespace 'game.maps.impl-generated})
 (def production-config  {:map-impl-namespace 'game.maps.impl})
 (def test-config        {:map-impl-namespace 'game.maps.impl-test})
 
