@@ -1,26 +1,3 @@
-# Maven
-
-https://maven.apache.org/install.html
-
-```
-sudo port install maven3
-sudo port select --set maven maven3
-mvn --version
-```
-
-# Leiningen
-
-https://codeberg.org/leiningen/leiningen
-
-```
-cd leiningen-core
-mvn install
-mvn dependency:build-classpath -Dmdep.outputFile=cp.txt
-cp cp.txt .lein-bootstrap
-cd to root of this project
-./leiningen/bin/lein version
-```
-
 # Clojure CLI
 
 https://ports.macports.org/port/clojure/

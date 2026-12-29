@@ -1,6 +1,22 @@
 # cdq
 Action Video Game written in Clojure
 
+# How to start
+
+Required libraries: java, clojure
+
+compile Slick and the game's Java sources
+```
+mkdir -p target/classes
+javac -encoding UTF-8 -cp "$(clojure -Spath)" -d target/classes \
+  $(find src slick/src -name '*.java' ! -path '*/tests/*')
+```
+
+start the game
+```
+./g
+```
+
 ```
 lein run -m dev-loop cdq.core/game!
 lein run -m mapgen.test
