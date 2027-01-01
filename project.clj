@@ -8,7 +8,7 @@
                  [org.lwjgl/lwjgl-opengl "3.4.3" :classifier "natives-macos"]
                  [org.lwjgl/lwjgl-openal "3.4.3"]
                  [org.lwjgl/lwjgl-openal "3.4.3" :classifier "natives-macos"]
-                 ;; inlined from com.nothingtofind/slick2d (customized-0.1.0-SNAPSHOT) -> slick/src
+                 ;; Slick now lives in https://github.com/damn/slick
                  [org.jcraft/jorbis "0.0.17"]
                  [org.clojars.aseipp/ibxm "0.0.1"]
 
@@ -18,10 +18,9 @@
                  [nrepl "0.9.0"]
                  ]
   ;; grid2d inlined at src/data/grid2d.clj
-  ;; slick2d inlined at slick/src
-  ;; LWJGL 2 class names are provided by the shim under src/org/lwjgl
-  :java-source-paths ["src" "slick/src"]
-  :resource-paths ["resources" "testdata"]
+  ;; Slick2D and the LWJGL 2 shim live in the slick repo
+  :java-source-paths ["src"]
+  :resource-paths ["resources"]
   :aot [cdq.core] ; read-string of Animation record
   :main cdq.core
   :uberjar-name "cdq_3.jar"

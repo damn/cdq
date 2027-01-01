@@ -8,10 +8,11 @@ sudo port install clojure
 # resolve libraries and print the classpath
 clojure -Spath
 
-# compile Slick and the game's Java sources
+# compile Slick (from the slick checkout) and the game's Java sources
+clojure -X:deps prep
 mkdir -p target/classes
 javac -encoding UTF-8 -cp "$(clojure -Spath)" -d target/classes \
-  $(find src slick/src -name '*.java' ! -path '*/tests/*')
+  $(find src -name '*.java')
 
 # Start the game
 ./g
